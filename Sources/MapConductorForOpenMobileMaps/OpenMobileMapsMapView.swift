@@ -155,14 +155,7 @@ private struct OpenMobileMapsMapViewRepresentable: UIViewRepresentable {
     final class Coordinator: MapViewCoordinatorBase<OpenMobileMapsViewState> {
         private weak var surface: OpenMobileMapsMapSurface?
         private var controller: OpenMobileMapsMapViewController?
-        private var overlayScope: MapOverlayScope?
-        /// 同じマーカー一覧の再送を入口で帰す門番（他プロバイダの `syncMarkers` と同じ）。
-        ///
-        /// SwiftUI はカメラが動くたびに content を送り直してくる。コレクタの `sync` は
-        /// 全件の id を集めて比べ、変更の通知先を全件に張り直すので、14.4 万本の街路樹では
-        /// パン中にこれが何度も挟まって操作が重くなっていた。一覧が同じなら、張ってある
-        /// 通知先もそのまま有効なので、何もしなくてよい。
-        private var markerListIdentity = MarkerListIdentity()
+        private var binder: MapViewBinder?
         private var infoBubbleCoordinator: InfoBubbleOverlayCoordinator?
 
         func bind(state: OpenMobileMapsViewState, surface: OpenMobileMapsMapSurface) {
@@ -209,17 +202,18 @@ private struct OpenMobileMapsMapViewRepresentable: UIViewRepresentable {
             controller.setMapLongClickListener { [weak self] point in self?.onMapLongClick?(point) }
 
             // 状態を集めるのはコレクタ。コントローラは購読も差分も持たない。
-            let overlayScope = MapOverlayScope()
-            self.overlayScope = overlayScope
-            bindOverlayCollector(overlayScope.markerCollector, to: controller.markerController)
-            bindOverlayCollector(overlayScope.polylineCollector, to: controller.polylineController)
-            bindOverlayCollector(overlayScope.polygonCollector, to: controller.polygonController)
-            bindOverlayCollector(overlayScope.circleCollector, to: controller.circleController)
-            bindOverlayCollector(overlayScope.groundImageCollector, to: controller.groundImageController)
-            bindOverlayCollector(overlayScope.rasterLayerCollector, to: controller.rasterLayerController)
-
+            let binder = MapViewBinder()
+            self.binder = binder
             // タップと長押しは SDK 自身のタッチ経路から入る（``OpenMobileMapsGestures.swift``）。
             // ここで UIKit のジェスチャ認識器を足しても**一度も発火しない**ので足していない。
+            binder.bindOverlays(
+                markers: OverlaySink(controller.markerController),
+                circles: OverlaySink(controller.circleController),
+                polylines: OverlaySink(controller.polylineController),
+                polygons: OverlaySink(controller.polygonController),
+                groundImages: OverlaySink(controller.groundImageController),
+                rasterLayers: OverlaySink(controller.rasterLayerController)
+            )
             attachInfoBubbleContainer(to: surface)
             // 入れ物の大きさは入れ物側に面倒をみてもらう（理由は `overlayContainer` を参照）。
             surface.overlayContainer = infoBubbleContainer
@@ -287,19 +281,13 @@ private struct OpenMobileMapsMapViewRepresentable: UIViewRepresentable {
         func updateContent(_ content: MapViewContent) {
             infoBubbleCoordinator?.syncInfoBubbles(content.infoBubbles)
             controller?.markerController.tilingOptions = content.markerTilingOptions
-            if markerListIdentity.shouldProcess(content.markers) {
-                overlayScope?.markerCollector.sync(content.markers.map(\.state))
-            }
-            overlayScope?.polylineCollector.sync(content.polylines.map(\.state))
-            overlayScope?.polygonCollector.sync(content.polygons.map(\.state))
+            // The binder skips an unchanged marker list itself (MarkerListIdentity).
+            binder?.apply(content)
             controller?.polygonController.tiler?.refreshIfServerMoved()
-            if controller?.polylineController.tiler?.setOptions(content.polylineTilingOptions) == true { overlayScope?.polylineCollector.flush() }
-            if controller?.circleController.tiler?.setOptions(content.circleTilingOptions) == true { overlayScope?.circleCollector.flush() }
+            if controller?.polylineController.tiler?.setOptions(content.polylineTilingOptions) == true { binder?.scope.polylineCollector.flush() }
+            if controller?.circleController.tiler?.setOptions(content.circleTilingOptions) == true { binder?.scope.circleCollector.flush() }
             controller?.polylineController.tiler?.refreshIfServerMoved()
             controller?.circleController.tiler?.refreshIfServerMoved()
-            overlayScope?.circleCollector.sync(content.circles.map(\.state))
-            overlayScope?.groundImageCollector.sync(content.groundImages.map(\.state))
-            overlayScope?.rasterLayerCollector.sync(content.rasterLayers.map(\.state))
             infoBubbleCoordinator?.updateAllLayouts()
         }
 
@@ -313,8 +301,8 @@ private struct OpenMobileMapsMapViewRepresentable: UIViewRepresentable {
             controller = nil
             infoBubbleCoordinator?.unbind()
             infoBubbleCoordinator = nil
-            overlayScope?.clear()
-            overlayScope = nil
+            binder?.unbindOverlays()
+            binder = nil
             surface = nil
         }
 

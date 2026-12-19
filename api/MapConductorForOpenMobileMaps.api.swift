@@ -12,9 +12,9 @@ import _Concurrency
 import _StringProcessing
 import _SwiftConcurrencyShims
 public enum OpenMobileMapsCapabilities {
-  public static func declare(into registry: MapConductorCore::MutableMapServiceRegistry)
+  public static func declare(into registry: MapConductorFoundation::MutableMapServiceRegistry)
 }
-public protocol OpenMobileMapsMapDesignTypeProtocol : MapConductorCore::MapDesignTypeProtocol where Self.Identifier == Swift::String {
+public protocol OpenMobileMapsMapDesignTypeProtocol : MapConductorFoundation::MapDesignTypeProtocol where Self.Identifier == Swift::String {
   var tileUrlTemplate: Swift::String { get }
   var tileSize: Swift::Int { get }
 }
@@ -27,8 +27,8 @@ public struct OpenMobileMapsDesign : MapConductorForOpenMobileMaps::OpenMobileMa
   public let id: Swift::String
   public let tileUrlTemplate: Swift::String
   public let tileSize: Swift::Int
-  public let attributionRules: [MapConductorCore::AttributionRule]
-  public init(id: Swift::String, tileUrlTemplate: Swift::String, tileSize: Swift::Int = 256, attributionRules: [MapConductorCore::AttributionRule] = [])
+  public let attributionRules: [MapConductorFoundation::AttributionRule]
+  public init(id: Swift::String, tileUrlTemplate: Swift::String, tileSize: Swift::Int = 256, attributionRules: [MapConductorFoundation::AttributionRule] = [])
   public func getValue() -> Swift::String
   public static func == (lhs: MapConductorForOpenMobileMaps::OpenMobileMapsDesign, rhs: MapConductorForOpenMobileMaps::OpenMobileMapsDesign) -> Swift::Bool
   public static let none: MapConductorForOpenMobileMaps::OpenMobileMapsDesign
@@ -58,38 +58,38 @@ public struct OpenMobileMapsDesign : MapConductorForOpenMobileMaps::OpenMobileMa
   @objc deinit
 }
 @_Concurrency::MainActor @preconcurrency public struct OpenMobileMapsMapView : SwiftUICore::View {
-  @_Concurrency::MainActor @preconcurrency public init(state: MapConductorForOpenMobileMaps::OpenMobileMapsViewState, cameraRestriction: MapConductorCore::CameraRestriction? = nil, onMapLoaded: MapConductorCore::OnMapLoadedHandler<MapConductorForOpenMobileMaps::OpenMobileMapsViewState>? = nil, onMapClick: MapConductorCore::OnMapEventHandler? = nil, onMapLongClick: MapConductorCore::OnMapEventHandler? = nil, onCameraMoveStart: MapConductorCore::OnCameraMoveHandler? = nil, onCameraMove: MapConductorCore::OnCameraMoveHandler? = nil, onCameraMoveEnd: MapConductorCore::OnCameraMoveHandler? = nil, sdkInitialize: (() -> Swift::Void)? = nil, style: (any MapConductorCore::MapViewStyle)? = nil, onStyleDiagnostics: (([Swift::String]) -> Swift::Void)? = nil, @MapConductorCore::MapViewContentBuilder content: @escaping () -> MapConductorCore::MapViewContent = { MapViewContent() })
+  @_Concurrency::MainActor @preconcurrency public init(state: MapConductorForOpenMobileMaps::OpenMobileMapsViewState, cameraRestriction: MapConductorFoundation::CameraRestriction? = nil, onMapLoaded: MapConductorFoundation::OnMapLoadedHandler<MapConductorForOpenMobileMaps::OpenMobileMapsViewState>? = nil, onMapClick: MapConductorFoundation::OnMapEventHandler? = nil, onMapLongClick: MapConductorFoundation::OnMapEventHandler? = nil, onCameraMoveStart: MapConductorFoundation::OnCameraMoveHandler? = nil, onCameraMove: MapConductorFoundation::OnCameraMoveHandler? = nil, onCameraMoveEnd: MapConductorFoundation::OnCameraMoveHandler? = nil, sdkInitialize: (() -> Swift::Void)? = nil, style: (any MapConductorFoundation::MapViewStyle)? = nil, onStyleDiagnostics: (([Swift::String]) -> Swift::Void)? = nil, @MapConductorSwiftUI::MapViewContentBuilder content: @escaping () -> MapConductorSwiftUI::MapViewContent = { MapViewContent() })
   @_Concurrency::MainActor @preconcurrency public var body: some SwiftUICore::View {
     get
   }
   public typealias Body = @_opaqueReturnTypeOf("$s29MapConductorForOpenMobileMaps0defA4ViewV4bodyQrvp", 0) __
 }
-@_Concurrency::MainActor public func createOpenMobileMapsViewController(holder: MapConductorForOpenMobileMaps::OpenMobileMapsMapViewHolder, loaders: [any MapCoreSharedModule::MCLoaderInterface], serviceRegistry: MapConductorCore::MutableMapServiceRegistry? = nil) -> MapConductorForOpenMobileMaps::OpenMobileMapsMapViewController
-@_hasMissingDesignatedInitializers @_Concurrency::MainActor final public class OpenMobileMapsMapViewController : MapConductorCore::MapViewControllerProtocol {
-  @_Concurrency::MainActor final public let holder: MapConductorCore::AnyMapViewHolder
-  @_Concurrency::MainActor final public let coroutine: MapConductorCore::CoroutineScope
-  @_Concurrency::MainActor final public let overlayControllers: MapConductorCore::OverlayControllerRegistry
-  @_Concurrency::MainActor final public func moveCamera(position: MapConductorCore::MapCameraPosition)
-  @_Concurrency::MainActor final public func animateCamera(position: MapConductorCore::MapCameraPosition, duration: MapConductorCore::Long)
-  @_Concurrency::MainActor final public func fitBounds(bounds: MapConductorCore::GeoRectBounds, padding: Swift::Int)
-  @_Concurrency::MainActor final public func applyUISettings(_ settings: MapConductorCore::MapUISettings)
+@_Concurrency::MainActor public func createOpenMobileMapsViewController(holder: MapConductorForOpenMobileMaps::OpenMobileMapsMapViewHolder, loaders: [any MapCoreSharedModule::MCLoaderInterface], serviceRegistry: MapConductorFoundation::MutableMapServiceRegistry? = nil) -> MapConductorForOpenMobileMaps::OpenMobileMapsMapViewController
+@_hasMissingDesignatedInitializers @_Concurrency::MainActor final public class OpenMobileMapsMapViewController : MapConductorFoundation::MapViewControllerProtocol {
+  @_Concurrency::MainActor final public let holder: MapConductorFoundation::AnyMapViewHolder
+  @_Concurrency::MainActor final public let coroutine: MapConductorFoundation::CoroutineScope
+  @_Concurrency::MainActor final public let overlayControllers: MapConductorFoundation::OverlayControllerRegistry
+  @_Concurrency::MainActor final public func moveCamera(position: MapConductorFoundation::MapCameraPosition)
+  @_Concurrency::MainActor final public func animateCamera(position: MapConductorFoundation::MapCameraPosition, duration: MapConductorFoundation::Long)
+  @_Concurrency::MainActor final public func fitBounds(bounds: MapConductorFoundation::GeoRectBounds, padding: Swift::Int)
+  @_Concurrency::MainActor final public func applyUISettings(_ settings: MapConductorFoundation::MapUISettings)
   @_Concurrency::MainActor final public func setMapDesignType(_ value: any MapConductorForOpenMobileMaps::OpenMobileMapsMapDesignTypeProtocol)
-  @_Concurrency::MainActor final public func declareCapabilities(into registry: MapConductorCore::MutableMapServiceRegistry)
+  @_Concurrency::MainActor final public func declareCapabilities(into registry: MapConductorFoundation::MutableMapServiceRegistry)
   @_Concurrency::MainActor final public func clearOverlays() async
   @_Concurrency::MainActor final public func destroy()
-  @_Concurrency::MainActor final public func setCameraMoveStartListener(listener: MapConductorCore::OnCameraMoveHandler?)
-  @_Concurrency::MainActor final public func setCameraMoveListener(listener: MapConductorCore::OnCameraMoveHandler?)
-  @_Concurrency::MainActor final public func setCameraMoveEndListener(listener: MapConductorCore::OnCameraMoveHandler?)
-  @_Concurrency::MainActor final public func setMapClickListener(listener: MapConductorCore::OnMapEventHandler?)
-  @_Concurrency::MainActor final public func setMapLongClickListener(listener: MapConductorCore::OnMapEventHandler?)
-  @_Concurrency::MainActor final public func setMapInitializedListener(listener: MapConductorCore::OnMapInitializedHandler?)
+  @_Concurrency::MainActor final public func setCameraMoveStartListener(listener: MapConductorFoundation::OnCameraMoveHandler?)
+  @_Concurrency::MainActor final public func setCameraMoveListener(listener: MapConductorFoundation::OnCameraMoveHandler?)
+  @_Concurrency::MainActor final public func setCameraMoveEndListener(listener: MapConductorFoundation::OnCameraMoveHandler?)
+  @_Concurrency::MainActor final public func setMapClickListener(listener: MapConductorFoundation::OnMapEventHandler?)
+  @_Concurrency::MainActor final public func setMapLongClickListener(listener: MapConductorFoundation::OnMapEventHandler?)
+  @_Concurrency::MainActor final public func setMapInitializedListener(listener: MapConductorFoundation::OnMapInitializedHandler?)
   @objc deinit
 }
-@_hasMissingDesignatedInitializers @_Concurrency::MainActor final public class OpenMobileMapsMapViewHolder : MapConductorCore::MapViewHolderProtocol {
+@_hasMissingDesignatedInitializers @_Concurrency::MainActor final public class OpenMobileMapsMapViewHolder : MapConductorFoundation::MapViewHolderProtocol {
   @_Concurrency::MainActor final public let mapView: MapConductorForOpenMobileMaps::OpenMobileMapsMapSurface
   @_Concurrency::MainActor final public let map: MapCoreSharedModule::MCMapInterface
-  @_Concurrency::MainActor final public func toScreenOffset(position: any MapConductorCore::GeoPointProtocol) -> CoreFoundation::CGPoint?
-  @_Concurrency::MainActor final public func fromScreenOffsetSync(offset: CoreFoundation::CGPoint) -> MapConductorCore::GeoPoint?
+  @_Concurrency::MainActor final public func toScreenOffset(position: any MapConductorFoundation::GeoPointProtocol) -> CoreFoundation::CGPoint?
+  @_Concurrency::MainActor final public func fromScreenOffsetSync(offset: CoreFoundation::CGPoint) -> MapConductorFoundation::GeoPoint?
   public typealias ActualMap = MapCoreSharedModule::MCMapInterface
   public typealias ActualMapView = MapConductorForOpenMobileMaps::OpenMobileMapsMapSurface
   @objc deinit
@@ -112,7 +112,7 @@ public struct OpenMobileMapsActualRasterLayer {
   public let layer: MapCoreSharedModule::MCTiled2dMapRasterLayerInterface
   public let layerInterface: any MapCoreSharedModule::MCLayerInterface
 }
-final public class OpenMobileMapsViewState : MapConductorCore::MapViewState<any MapConductorForOpenMobileMaps::OpenMobileMapsMapDesignTypeProtocol> {
+final public class OpenMobileMapsViewState : MapConductorFoundation::MapViewState<any MapConductorForOpenMobileMaps::OpenMobileMapsMapDesignTypeProtocol> {
   final public var mapViewHolder: MapConductorForOpenMobileMaps::OpenMobileMapsMapViewHolder? {
     get
   }
@@ -120,11 +120,11 @@ final public class OpenMobileMapsViewState : MapConductorCore::MapViewState<any 
     get
     set
   }
-  public init(id: Swift::String = UUID().uuidString, mapDesignType: any MapConductorForOpenMobileMaps::OpenMobileMapsMapDesignTypeProtocol = OpenMobileMapsDesign.openStreetMap, cameraPosition: MapConductorCore::MapCameraPosition = .Default, uiSettings: MapConductorCore::MapUISettings = MapUISettings())
-  override final public func getMapViewHolder() -> MapConductorCore::AnyMapViewHolder?
+  public init(id: Swift::String = UUID().uuidString, mapDesignType: any MapConductorForOpenMobileMaps::OpenMobileMapsMapDesignTypeProtocol = OpenMobileMapsDesign.openStreetMap, cameraPosition: MapConductorFoundation::MapCameraPosition = .Default, uiSettings: MapConductorFoundation::MapUISettings = MapUISettings())
+  override final public func getMapViewHolder() -> MapConductorFoundation::AnyMapViewHolder?
   @objc deinit
 }
-final public class OpenMobileMapsZoomAltitudeConverter : MapConductorCore::ZoomAltitudeConverterProtocol {
+final public class OpenMobileMapsZoomAltitudeConverter : MapConductorFoundation::ZoomAltitudeConverterProtocol {
   public static let scaleAtZoom0: Swift::Double
   final public let zoom0Altitude: Swift::Double
   public init(zoom0Altitude: Swift::Double = AbstractZoomAltitudeConverter.defaultZoom0Altitude)
