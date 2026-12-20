@@ -46,7 +46,7 @@ final class OpenMobileMapsMarkerOverlayRenderer: MarkerOverlayRendererProtocol, 
 
     /// 画面空間のマーカーアニメーション。ネイティブのアイコンを一時的に隠せるので、
     /// 傾き・回転があっても正しい見た目になる（ios-for-here と同じ経路）。
-    var animationOverlay: MarkerAnimationOverlayCoordinator?
+    var animationOverlay: (any MarkerAnimationOverlayHost)?
 
     /// アニメーション中でネイティブを隠しているマーカー。``applyIcons()`` が除く。
     ///
@@ -147,7 +147,7 @@ final class OpenMobileMapsMarkerOverlayRenderer: MarkerOverlayRendererProtocol, 
     func unbind() {
         stretchUpdateTask?.cancel()
         stretchUpdateTask = nil
-        animationOverlay?.unbind()
+        // The binder finishes the running animations (MapViewBinder.unbindOverlays).
         animationOverlay = nil
         textureCache.removeAll()
         baseIconHeight.removeAll()
