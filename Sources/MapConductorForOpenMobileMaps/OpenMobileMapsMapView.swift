@@ -157,6 +157,7 @@ private struct OpenMobileMapsMapViewRepresentable: UIViewRepresentable {
         private var controller: OpenMobileMapsMapViewController?
         private var binder: MapViewBinder?
         private var infoBubbleCoordinator: InfoBubbleOverlayCoordinator?
+        private var markerAnimationCoordinator: MarkerAnimationOverlayCoordinator?
 
         func bind(state: OpenMobileMapsViewState, surface: OpenMobileMapsMapSurface) {
             guard let mapView = surface.mapView else { return }
@@ -206,18 +207,21 @@ private struct OpenMobileMapsMapViewRepresentable: UIViewRepresentable {
             self.binder = binder
             // タップと長押しは SDK 自身のタッチ経路から入る（``OpenMobileMapsGestures.swift``）。
             // ここで UIKit のジェスチャ認識器を足しても**一度も発火しない**ので足していない。
+            attachInfoBubbleContainer(to: surface)
+            // 入れ物の大きさは入れ物側に面倒をみてもらう（理由は `overlayContainer` を参照）。
+            surface.overlayContainer = infoBubbleContainer
+            let bubbles = attachScreenSpaceOverlays(holder: holder, controller: controller, binder: binder)
+            let markerController = controller.markerController
             binder.bindOverlays(
-                markers: OverlaySink(controller.markerController),
+                markers: OverlaySink(markerController),
                 circles: OverlaySink(controller.circleController),
                 polylines: OverlaySink(controller.polylineController),
                 polygons: OverlaySink(controller.polygonController),
                 groundImages: OverlaySink(controller.groundImageController),
-                rasterLayers: OverlaySink(controller.rasterLayerController)
+                rasterLayers: OverlaySink(controller.rasterLayerController),
+                infoBubbles: bubbles,
+                markerAnimations: { [weak markerController] in markerController?.renderer.animationOverlay = $0 }
             )
-            attachInfoBubbleContainer(to: surface)
-            // 入れ物の大きさは入れ物側に面倒をみてもらう（理由は `overlayContainer` を参照）。
-            surface.overlayContainer = infoBubbleContainer
-            attachScreenSpaceOverlays(holder: holder, controller: controller)
 
             // state が持っている初期カメラをここで適用する。
             state.setController(controller)
@@ -238,8 +242,9 @@ private struct OpenMobileMapsMapViewRepresentable: UIViewRepresentable {
         /// （`OpenMobileMapsMapSurface.fromInnerToSurface` を参照）。
         private func attachScreenSpaceOverlays(
             holder: OpenMobileMapsMapViewHolder,
-            controller: OpenMobileMapsMapViewController
-        ) {
+            controller: OpenMobileMapsMapViewController,
+            binder: MapViewBinder
+        ) -> InfoBubbleOverlayCoordinator {
             let bubbles = InfoBubbleOverlayCoordinator(
                 container: infoBubbleContainer,
                 project: { [weak holder] point in holder?.toScreenOffset(position: point) },
@@ -259,11 +264,14 @@ private struct OpenMobileMapsMapViewRepresentable: UIViewRepresentable {
 
             // マーカーのアニメーションは画面空間のレイヤで演じる。吹き出しと同じ入れ物を
             // 共有し、その下に入る。地図と一緒に寝ないので、傾けていても正しく見える。
-            controller.markerController.renderer.animationOverlay = MarkerAnimationOverlayCoordinator(
+            // 演じるのは binder の持つアニメーション一覧（MapViewScope.markerAnimations）。
+            markerAnimationCoordinator = MarkerAnimationOverlayCoordinator(
                 container: infoBubbleContainer,
                 project: { [weak holder] point in holder?.toScreenOffset(position: point) },
-                projectionGate: screenProjectionGate(feature: "marker animation overlay")
+                projectionGate: screenProjectionGate(feature: "marker animation overlay"),
+                store: binder.scope.markerAnimations
             )
+            return bubbles
         }
 
         func applyCameraRestriction(_ restriction: CameraRestriction?) {
@@ -279,13 +287,12 @@ private struct OpenMobileMapsMapViewRepresentable: UIViewRepresentable {
         }
 
         func updateContent(_ content: MapViewContent) {
-            infoBubbleCoordinator?.syncInfoBubbles(content.infoBubbles)
-            controller?.markerController.tilingOptions = content.markerTilingOptions
             // The binder skips an unchanged marker list itself (MarkerListIdentity).
             binder?.apply(content)
+            controller?.markerController.tilingOptions = binder?.scope.markerTilingOptions ?? .Default
             controller?.polygonController.tiler?.refreshIfServerMoved()
-            if controller?.polylineController.tiler?.setOptions(content.polylineTilingOptions) == true { binder?.scope.polylineCollector.flush() }
-            if controller?.circleController.tiler?.setOptions(content.circleTilingOptions) == true { binder?.scope.circleCollector.flush() }
+            if controller?.polylineController.tiler?.setOptions(binder?.scope.polylineTilingOptions ?? .Default) == true { binder?.scope.polylineCollector.flush() }
+            if controller?.circleController.tiler?.setOptions(binder?.scope.circleTilingOptions ?? .Default) == true { binder?.scope.circleCollector.flush() }
             controller?.polylineController.tiler?.refreshIfServerMoved()
             controller?.circleController.tiler?.refreshIfServerMoved()
             infoBubbleCoordinator?.updateAllLayouts()
@@ -295,14 +302,16 @@ private struct OpenMobileMapsMapViewRepresentable: UIViewRepresentable {
             // 登録した capability を取り下げる。レジストリの持ち主は state で、ビューより
             // 長生きするため、ここで外さないと破棄済みのコントローラを掴んだまま残る。
             state.serviceRegistry.removeProviderRegistrations()
+            // Finishes the running marker animations and takes the bubbles off.
+            binder?.unbindOverlays()
+            binder = nil
+            markerAnimationCoordinator?.unbind()
+            markerAnimationCoordinator = nil
             controller?.destroy()
             state.setController(nil)
             state.setMapViewHolder(nil)
             controller = nil
-            infoBubbleCoordinator?.unbind()
             infoBubbleCoordinator = nil
-            binder?.unbindOverlays()
-            binder = nil
             surface = nil
         }
 
