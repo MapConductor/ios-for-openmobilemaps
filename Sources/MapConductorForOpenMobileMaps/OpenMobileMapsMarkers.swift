@@ -38,6 +38,8 @@ final class OpenMobileMapsMarkerOverlayRenderer: MarkerOverlayRendererProtocol, 
     private static let stretchSettleSeconds: Double = 0.12
 
     private let markerManager: MarkerManager<OpenMobileMapsActualMarker>
+    /// The overlay runs of each marker's animations: the latest one shows the marker.
+    private let animationRuns = MarkerAnimationRuns()
     private weak var iconLayer: MCIconLayerInterface?
     private weak var surface: OpenMobileMapsMapSurface?
 
@@ -119,25 +121,27 @@ final class OpenMobileMapsMarkerOverlayRenderer: MarkerOverlayRendererProtocol, 
         // ネイティブのアイコンは伏せておき、画面空間のオーバーレイに演じさせる。
         // 着地したところで元に戻す（ios-for-here が `opacity` でやっていることを、
         // 不透明度を持たないこの SDK では「一覧から外す」で行う）。
-        hiddenIds.insert(entity.state.id)
-        applyIcons()
         animateStartListener?(entity.state)
 
         let icon = (entity.state.icon ?? DefaultMarkerIcon()).toBitmapIcon()
-        overlay.start(MarkerAnimationOverlayEntry(
-            id: entity.state.id,
+        let id = entity.state.id
+        animationRuns.play(
+            on: overlay,
             state: entity.state,
             icon: icon,
             animation: animation,
             duration: animation == .Bounce ? 2.0 : 0.3,
-            onFinished: { [weak self] in
+            hide: {
+                hiddenIds.insert(id)
+                applyIcons()
+            },
+            show: { [weak self] in
                 guard let self else { return }
-                self.hiddenIds.remove(entity.state.id)
+                self.hiddenIds.remove(id)
                 self.applyIcons()
-                entity.state.animate(nil)
-                self.animateEndListener?(entity.state)
-            }
-        ))
+            },
+            ended: { [weak self] in self?.animateEndListener?(entity.state) }
+        )
     }
 
     func onPostProcess() async {
