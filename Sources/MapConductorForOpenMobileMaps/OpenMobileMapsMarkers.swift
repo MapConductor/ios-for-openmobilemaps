@@ -28,9 +28,7 @@ import UIKit
 /// （ios-for-here と同じ立場）。コアの `update(state:)` → ``onChange(data:)`` が
 /// そのままドラッグの駆動経路になる。
 @MainActor
-final class OpenMobileMapsMarkerOverlayRenderer: MarkerOverlayRendererProtocol, MarkerDrawOrderFrameReceiver {
-    typealias ActualMarker = OpenMobileMapsActualMarker
-
+final class OpenMobileMapsMarkerOverlayRenderer: AbstractMarkerOverlayRenderer<OpenMobileMapsActualMarker>, MarkerDrawOrderFrameReceiver {
     /// これ未満の引き伸ばしの差ではアイコンを作り直さない。
     private static let stretchEpsilon: Double = 0.002
 
@@ -38,17 +36,8 @@ final class OpenMobileMapsMarkerOverlayRenderer: MarkerOverlayRendererProtocol, 
     private static let stretchSettleSeconds: Double = 0.12
 
     private let markerManager: MarkerManager<OpenMobileMapsActualMarker>
-    /// The overlay runs of each marker's animations: the latest one shows the marker.
-    private let animationRuns = MarkerAnimationRuns()
     private weak var iconLayer: MCIconLayerInterface?
     private weak var surface: OpenMobileMapsMapSurface?
-
-    var animateStartListener: OnMarkerEventHandler?
-    var animateEndListener: OnMarkerEventHandler?
-
-    /// 画面空間のマーカーアニメーション。ネイティブのアイコンを一時的に隠せるので、
-    /// 傾き・回転があっても正しい見た目になる（ios-for-here と同じ経路）。
-    var animationOverlay: (any MarkerAnimationOverlayHost)?
 
     /// アニメーション中でネイティブを隠しているマーカー。``applyIcons()`` が除く。
     ///
@@ -82,13 +71,14 @@ final class OpenMobileMapsMarkerOverlayRenderer: MarkerOverlayRendererProtocol, 
         self.markerManager = markerManager
         self.iconLayer = iconLayer
         self.surface = surface
+        super.init()
     }
 
-    func onAdd(data: [MarkerOverlayAddParams]) async -> [OpenMobileMapsActualMarker?] {
+    override func onAdd(data: [MarkerOverlayAddParams]) async -> [OpenMobileMapsActualMarker?] {
         data.map { createIcon(id: $0.state.id, position: $0.state.position, icon: $0.bitmapIcon) }
     }
 
-    func onChange(data: [MarkerOverlayChangeParams<OpenMobileMapsActualMarker>]) async
+    override func onChange(data: [MarkerOverlayChangeParams<OpenMobileMapsActualMarker>]) async
         -> [OpenMobileMapsActualMarker?] {
         data.map { params in
             let state = params.current.state
@@ -103,7 +93,7 @@ final class OpenMobileMapsMarkerOverlayRenderer: MarkerOverlayRendererProtocol, 
         }
     }
 
-    func onRemove(data: [MarkerEntity<OpenMobileMapsActualMarker>]) async {
+    override func onRemove(data: [MarkerEntity<OpenMobileMapsActualMarker>]) async {
         for entity in data {
             baseIconHeight.removeValue(forKey: entity.state.id)
             hiddenIds.remove(entity.state.id)
@@ -111,48 +101,20 @@ final class OpenMobileMapsMarkerOverlayRenderer: MarkerOverlayRendererProtocol, 
         iconLayer?.removeIdentifierList(data.map(\.state.id))
     }
 
-    func onAnimate(entity: MarkerEntity<OpenMobileMapsActualMarker>) async {
-        guard let animation = entity.state.getAnimation() else { return }
-        guard let overlay = animationOverlay else {
-            entity.state.animate(nil)
-            return
-        }
-
-        // ネイティブのアイコンは伏せておき、画面空間のオーバーレイに演じさせる。
-        // 着地したところで元に戻す（ios-for-here が `opacity` でやっていることを、
-        // 不透明度を持たないこの SDK では「一覧から外す」で行う）。
-        animateStartListener?(entity.state)
-
-        let icon = (entity.state.icon ?? DefaultMarkerIcon()).toBitmapIcon()
-        let id = entity.state.id
-        animationRuns.play(
-            on: overlay,
-            state: entity.state,
-            icon: icon,
-            animation: animation,
-            duration: animation == .Bounce ? 2.0 : 0.3,
-            hide: {
-                hiddenIds.insert(id)
-                applyIcons()
-            },
-            show: { [weak self] in
-                guard let self else { return }
-                self.hiddenIds.remove(id)
-                self.applyIcons()
-            },
-            ended: { [weak self] in self?.animateEndListener?(entity.state) }
-        )
-    }
-
-    func onPostProcess() async {
+    /// The icon stays out of the list while the overlay plays the animation:
+    /// this SDK has no opacity (ios-for-here uses `opacity`).
+    override func setMarkerVisible(_ entity: MarkerEntity<OpenMobileMapsActualMarker>, visible: Bool) {
+        if visible { hiddenIds.remove(entity.state.id) } else { hiddenIds.insert(entity.state.id) }
         applyIcons()
     }
 
-    func unbind() {
+    override func onPostProcess() async {
+        applyIcons()
+    }
+
+    override func unbind() {
         stretchUpdateTask?.cancel()
         stretchUpdateTask = nil
-        // The binder finishes the running animations (MapViewBinder.unbindOverlays).
-        animationOverlay = nil
         textureCache.removeAll()
         baseIconHeight.removeAll()
         hiddenIds.removeAll()
